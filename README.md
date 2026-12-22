@@ -1,72 +1,129 @@
-# GhostPulse Skill: let an AI agent check an iPhone for spyware
+# GhostPulse Skill: iPhone spyware detection for AI agents
 
-**Is my iPhone hacked? This skill lets Claude Code, or another agent that reads `SKILL.md`, look for in-memory spyware such as DarkSword-type
-implants in an iPhone sysdiagnose, and cite the evidence for every claim.** No jailbreak, no app on the phone.
+An agent skill that examines an iPhone sysdiagnose for script-based in-memory spyware, such as DarkSword-type implants. It correlates what the processor
+executed with what the device sent over the network, and cites the evidence for each finding. It works with Claude Code and other agents that support the `SKILL.md` format.
 
-It is the agent side of **[GhostPulse](https://github.com/Fivina/ghostpulse)**, the open-source detector and playbook.
+The skill is the agent interface to **[GhostPulse](https://github.com/Fivina/ghostpulse)**, an open-source detection tool and investigation playbook.
+The analysis requires no jailbreak and no software on the device.
 
-> Early version, built from one infected iPhone. It has not been tested on clean iPhones yet, so nobody knows how often it raises a false alarm.
+> **Status: early release (0.1.0).** Developed from a single confirmed case. The false-positive rate has not been measured. Results require human review.
 
-## The story: every standard check found nothing
+## Contents
 
-In late 2026 my WhatsApp account asked my closest contacts for money. I had not written those messages. Nobody paid.
+- [Case summary](#case-summary)
+- [Network evidence](#network-evidence)
+- [Detection method](#detection-method)
+- [Capabilities](#capabilities)
+- [Comparison with existing tools](#comparison-with-existing-tools)
+- [Limitations](#limitations)
+- [Installation and use](#installation-and-use)
+- [Frequently asked questions](#frequently-asked-questions)
+- [References](#references)
 
-The first AI assistant I asked told me my phone was not hacked. I did not believe it. We looked for unknown apps and profiles: none. Unknown
-programs: none. The shutdown log: nothing suspicious. The public spyware indicators from MVT, 6,548 domains, 83 process names and 679 app IDs:
-no match.
+## Case summary
 
-Hours in, I asked a different question: **if malware runs on my phone, does the processor leave a trace?**
+GhostPulse originates from the investigation of a compromised iPhone in late 2026. The device ran an outdated iOS 18.4 beta. The compromise came to light
+when the owner's WhatsApp account sent payment requests that the owner had not written. No payment was made.
 
-It does. To manage battery life, iOS keeps small samples of what the processor is doing, for several days. In them, the home screen, a media
-service and the service that guards the keychain were all running JavaScript. In the 47 hours before the attack, that was true for **0 of 418**
-samples. In the 25 hours after, for **98 of 727**.
+Established checks produced no evidence of compromise:
 
-From there the phone told the rest itself:
+- no unknown applications, configuration profiles or processes;
+- no anomalies in the shutdown log;
+- no match against the public MVT indicators (6,548 domains, 83 process names, 679 application identifiers).
 
-- a web page in Safari had broken into my outdated iOS;
-- within a minute the code sat in three Apple system processes;
-- within about 12 minutes 8.8 MB had left the phone, very likely including my saved logins;
-- for about 30 hours the home screen reported to a server every 60 seconds.
+The investigation then turned to the CPU samples that iOS records for power and performance diagnostics. They showed JavaScript executing inside three
+Apple system processes: the home screen (`SpringBoard`), a media service (`mediaplaybackd`) and the keychain service (`securityd`).
 
-A restart removed the implant. The stolen sessions kept working: hours later, two more of my accounts were misused. The timeline with its sources is
-in [the anonymised case](skills/ghostpulse/references/case.md).
+| Observation period | Samples of these processes containing JavaScript |
+|---|---|
+| 47 hours before the compromise | 0 of 418 |
+| 25 hours after the compromise | 98 of 727 |
 
-## Why the usual tools did not show it
+Correlation with other device records established the following sequence:
 
-They are good tools that answer other questions. This implant left nothing for those questions to find.
+1. The entry point was a web page opened in Safari.
+2. Injected code was present in all three processes within one minute.
+3. `SpringBoard` uploaded 8.8 MB within approximately 12 minutes. The data very likely included keychain contents.
+4. `SpringBoard` contacted a remote server every 60 seconds for approximately 30 hours.
+5. A restart removed the implant. Previously stolen sessions remained valid, and two further accounts were misused hours later.
 
-| Approach | What it looks for | Why it was silent here | Did we run it? |
+The full timeline, with sources and confidence levels, is documented in the [anonymised case study](skills/ghostpulse/references/case.md).
+
+## Network evidence
+
+The network records confirmed the CPU finding independently and showed what the implant did after installation.
+
+| Evidence | Finding | Source |
+|---|---|---|
+| Upload volume | `SpringBoard` had no recorded traffic for 38 hours, then uploaded 8.8 MB within minutes and 10.8 MB in total | PowerLog |
+| Beaconing | One server contacted every 60 to 61 seconds: 73 and 118 connections in the two periods examined | Unified log |
+| Thread identity | The connections came from the same `SpringBoard` thread that executed the injected JavaScript | Unified log, CPU samples |
+| TLS | Five connections in five minutes, 60 seconds apart, all TLS 1.2. The server name was readable in the handshake | Packet capture |
+| DNS | The server name resolved to two addresses of a shared hosting network, so blocking the one address contacted would not have been sufficient | Packet capture |
+| Data per contact | Approximately 1 KB sent and 1 to 5 KB received, consistent with status checks | Packet capture |
+| Offline behaviour | 47 connection attempts recorded while the device was in airplane mode: the implant remained active without a network | Unified log |
+| After the restart | No traffic to the server among 2,795 packets in five minutes | Packet capture |
+
+iOS replaced the server name with a placeholder in its own log. The name was obtained only through the packet capture taken while the implant was active.
+
+## Detection method
+
+iOS periodically samples the call stacks of running processes (*microstackshots*) and retains them for several days. Every sysdiagnose includes them.
+GhostPulse decodes these samples and identifies JavaScript execution in system processes that do not normally use it. Further methods
+examine network activity, crashes, disk use and restarts.
+
+The approach was effective in this case for the following reasons:
+
+- **Behaviour instead of indicators.** Detection does not depend on known domains, file names or process names.
+- **Execution cannot be avoided.** DarkSword is reported to use no traditional binary implant [1], which limits file-based detection. Its code must still run.
+- **A specific signal.** JavaScript execution in the home screen or keychain service has no known legitimate purpose in the data examined.
+- **An internal control.** Browser processes must show JavaScript in the same data. Otherwise the result is reported as inconclusive.
+- **A precise timeline.** Individual samples carry their own timestamps, which allows the sequence of events to be reconstructed.
+- **Independent confirmation.** Network records can support or challenge the CPU finding.
+
+## Capabilities
+
+| Input available | What can be examined |
+|---|---|
+| One sysdiagnose | JavaScript in system processes, live and over the preceding days; first and last occurrence; sudden uploads; crashes; restarts |
+| Several sysdiagnoses | Comparison before and after a restart or iOS update |
+| Unified log export (requires a Mac) | Beaconing and connection attempts while offline |
+| Packet capture with process names | Server names, DNS addresses and contact intervals per process |
+
+With the skill, an agent also applies the playbook: preserving evidence, verifying cited lines, documenting gaps and writing a report for the owner. The
+[complete capability list](https://github.com/Fivina/ghostpulse#capabilities) distinguishes automatic from manual steps. The skill does not remove spyware,
+monitor a device in real time, decrypt traffic or certify a device as clean.
+
+## Comparison with existing tools
+
+Existing tools address different questions and remain valuable. The table describes why each approach did not, or would not be expected to, identify this implant.
+
+| Approach | Detection basis | Relevance to this case | Basis of assessment |
 |---|---|---|---|
-| [MVT](https://github.com/mvt-project/mvt) | Known indicators: domains, process names, app IDs | The server was about a month old and on no list. The process names were Apple's own | Its public indicators, yes: no match |
-| [iShutdown](https://github.com/KasperskyLab/iShutdown) | Suspicious programs in the shutdown log | The code lived inside genuine Apple programs, so no foreign path appeared | We read the log the same way, not with the script |
-| [EU Sysdiagnose Analysis Framework](https://github.com/EC-DIGIT-CSIRC/sysdiagnose) | Turns a sysdiagnose into structured data and applies rules | It has no parser for the CPU samples | No, from its source code |
-| [TraceScan](https://github.com/iAnonymous3000/tracescan) | Known indicators in shutdown logs, crashes and process lists | Its README lists no process indicators for DarkSword | No, from its README |
-| Commercial apps | Varies, not public | iVerify [says](https://iverify.com/blog/darksword-ios-exploit-kit-explained) its apps detect live DarkSword infections | No |
+| MVT [2] | Published indicators | The server was newly registered and unlisted; the affected processes were genuine Apple software | Public indicators applied: no match |
+| iShutdown [3] | Anomalous entries in the shutdown log | The code ran inside genuine processes, so no anomalous path was recorded | Log reviewed manually; script not run |
+| EU Sysdiagnose Analysis Framework [4] | Structured parsing and detection rules | No parser for CPU samples | Source code review |
+| TraceScan [5] | Published indicators | Documentation lists no process indicators for DarkSword | Documentation review |
+| iVerify (commercial) [1] | Not public | Vendor states that its apps detect live DarkSword infections | Not tested |
 
-Tools checked on 22 December 2026. We found no public tool that decodes these CPU samples to detect implants. If you know one, please open an issue.
+Assessment date: 22 December 2026. No public tool that decodes these samples for implant detection was identified. Corrections are welcome as issues.
 
-## Why this method worked
+## Limitations
 
-- **It looks at behaviour, not names.** A new server or a deleted crash report changes nothing.
-- **Code cannot avoid the processor.** iVerify describes DarkSword as having no traditional binary implant, so there is no program file to find. It still has to run.
-- **The question is simple.** JavaScript has no business inside the home screen or the keychain service. Seeing it there means something.
-- **It has a built-in control.** Browsers must show JavaScript in the same data. If they do not, the check proves nothing and says so.
-- **It gives a timeline**, to the millisecond of each sample, instead of only yes or no.
+| Limitation | Consequence |
+|---|---|
+| False-positive rate not measured | Legitimate JavaScript use in some system processes may be reported. The current allowlist is based on one device |
+| Script-based implants only | Spyware written in native code is outside the scope of the primary detection rule |
+| Limited retention | Samples cover only a few days. Earlier infections may leave no trace |
+| Sampling | Code that runs briefly or rarely may not be recorded |
+| Network visibility | Beaconing analysis requires a Mac, and server names require a packet capture. Encrypted DNS and QUIC are not analysed |
+| Limited version coverage | Evaluated on iOS 18.4 beta and 27.3 only. The sample format is undocumented and may change |
+| Evidence integrity | An attacker with sufficient privileges could alter diagnostic data. This was not observed but cannot be excluded |
+| Single-case validation | The method was developed and evaluated on the same case. A repeat analysis without knowledge of the case reached the same conclusions, which demonstrates reproducibility, not general accuracy |
 
-## Blind spots
+A result of `NONE FOUND` applies only to the period covered and does not establish that a device is free of compromise.
 
-- **False alarms are unmeasured.** Some Apple processes use JavaScript normally. Our list of them comes from one phone.
-- **Native-code spyware is not covered.** The deciding rule finds script-based implants only.
-- **Short memory.** The samples reach back a few days. An old infection may leave nothing.
-- **Samples, not a recording.** Code that runs rarely or briefly can be missed.
-- **Few iOS versions.** Tried on 18.4 beta and 27.3. The file format is undocumented and may change.
-- **A strong enough attacker could tamper with the records.** We have not seen it, but cannot rule it out.
-- **One case.** The method was built from the case it was tested on. Repeating the analysis with an agent that did not know the story found the same
-  chain, which shows the instructions work here, not that they work everywhere.
-
-"None found" is therefore never "clean".
-
-## Install
+## Installation and use
 
 In Claude Code:
 
@@ -75,35 +132,64 @@ In Claude Code:
 /plugin install ghostpulse@ghostpulse-skill
 ```
 
-Or copy the folder `skills/ghostpulse` into the skills folder of your agent. The skill asks before it downloads the
-[GhostPulse](https://github.com/Fivina/ghostpulse) tool.
+For other agents, copy `skills/ghostpulse` into the agent's skills directory. The skill requests permission before it downloads the
+[GhostPulse](https://github.com/Fivina/ghostpulse) tool, which requires Python 3.12 or newer.
 
-Then ask, for example: *"Check this sysdiagnose for spyware"*.
+Example request: *"Check this sysdiagnose for spyware."*
 
-## Questions
+## Frequently asked questions
 
-**My iPhone may be infected right now. What first?** Airplane mode on, Wi-Fi off, and do not restart yet. Make a sysdiagnose, copy it off, then restart
-and update iOS. Change passwords **and end all sessions** from another device.
+### How can I check whether my iPhone has been hacked?
 
-**How do I make a sysdiagnose?** Press both volume buttons and the side button together briefly and wait about ten minutes. It appears under
+Create a sysdiagnose and analyse it with this skill or with [GhostPulse](https://github.com/Fivina/ghostpulse) directly. For broader coverage, also run MVT [2],
+which checks for published indicators.
+
+### What should I do first if I suspect an active infection?
+
+1. Enable airplane mode and disable Wi-Fi. Do not restart the device yet.
+2. Create a sysdiagnose and copy it to a computer.
+3. Restart the device and install the latest iOS version.
+4. From a separate, trusted device, change passwords **and end all active sessions**.
+
+### How is a sysdiagnose created?
+
+Briefly press both volume buttons and the side button together, then wait approximately ten minutes. The file appears under
 Settings > Privacy & Security > Analytics & Improvements > Analytics Data.
 
-**Does a restart remove it?** It removed this one, which lived only in memory. It does not bring back stolen data or end stolen sessions.
+### Does restarting an iPhone remove spyware?
 
-**Which iPhones does DarkSword affect?** [Google](https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain) reports iOS 18.4 to
-18.7, with all flaws fixed by iOS 26.3. Update.
+It removed the implant in this case, which existed only in memory. A restart does not recover stolen data or invalidate stolen sessions.
 
-**Does it detect Pegasus?** Do not rely on it for that. Use MVT and expert help.
+### Which iOS versions does DarkSword affect?
 
-**Is my data sent anywhere?** The tool uses no network. But what your AI agent reads goes to its provider, and a sysdiagnose is full of personal data.
-You can also run [the tool](https://github.com/Fivina/ghostpulse) without an agent.
+Google reports support for iOS 18.4 through 18.7 and states that all vulnerabilities were fixed by iOS 26.3 [6].
 
-**I think I am being targeted.** Contact [Access Now's helpline](https://www.accessnow.org/help/) or your national CERT.
+### Does the skill detect Pegasus?
 
-## What was left out
+It is not designed for that purpose. Use MVT [2] and seek specialist assistance.
 
-Names, dates, message texts, the attacker's server and all device identifiers. **Never post a sysdiagnose or a report in an issue.**
+### Is any data transmitted?
+
+GhostPulse makes no network connections. Content read by an AI agent is, however, processed by the agent's provider, and a sysdiagnose contains extensive
+personal data. The tool can be run without an agent.
+
+### Where can people at risk obtain help?
+
+Contact the [Access Now Digital Security Helpline](https://www.accessnow.org/help/) or the national CERT.
+
+## Privacy
+
+Names, dates, message contents, attacker infrastructure and device identifiers have been withheld. **Do not attach a sysdiagnose, report or log excerpt to an issue.**
+
+## References
+
+1. iVerify, [*Inside DarkSword: A New iOS Exploit Kit Delivered Via Compromised Legitimate Websites*](https://iverify.com/blog/darksword-ios-exploit-kit-explained), March 2026.
+2. [Mobile Verification Toolkit (MVT)](https://github.com/mvt-project/mvt).
+3. Kaspersky, [iShutdown](https://github.com/KasperskyLab/iShutdown); method described in [*A lightweight method to detect potential iOS malware*](https://securelist.com/shutdown-log-lightweight-ios-malware-detection-method/111734/), January 2024.
+4. European Commission, EC DIGIT CSIRC, [Sysdiagnose Analysis Framework](https://github.com/EC-DIGIT-CSIRC/sysdiagnose).
+5. [TraceScan](https://github.com/iAnonymous3000/tracescan).
+6. Google Threat Intelligence Group, [DarkSword iOS exploit chain](https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain), March 2026.
 
 ## Licence
 
-Apache-2.0. Not affiliated with Apple, Anthropic or the projects named above.
+Apache-2.0. This project is not affiliated with Apple, Anthropic or the organisations named above.

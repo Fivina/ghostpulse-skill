@@ -44,4 +44,4 @@ excerpt to an issue.**
 
 ## Licence
 
-Apache-2.0. This project is not affiliated with Apple or Anthropic.
+Copyright 2026 Fivina. Licensed under the Apache License 2.0, see [LICENSE](LICENSE). This project is not affiliated with Apple or Anthropic.

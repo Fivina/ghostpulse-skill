@@ -1,8 +1,8 @@
 {
-  "name": "ghostpulse-skill",
+  "name": "implantrace-skill",
   "owner": { "name": "Fivina" },
-  "description": "The GhostPulse skill: check an iPhone for in-memory spyware",
+  "description": "The Implantrace skill: check an iPhone for in-memory spyware",
   "plugins": [
-    { "name": "ghostpulse", "source": "./", "description": "Checks an iPhone sysdiagnose for in-memory spyware, with evidence for every claim" }
+    { "name": "implantrace", "source": "./", "description": "Checks an iPhone sysdiagnose for in-memory spyware, with evidence for every claim" }
   ]
 }

@@ -1,12 +1,12 @@
 ---
-name: ghostpulse
-description: Check an iPhone or iPad sysdiagnose for in-memory spyware or malware by running every forensic method side by side (live JavaScript threads, CPU and disk-write samples, PowerLog uploads, browser crashes, fixed-interval connections, shutdown history, crash reports, packet captures), then combine them with the GhostPulse detector and write a cited report. Use this whenever someone asks whether an iPhone is hacked, infected or clean, mentions a sysdiagnose, microstackshots, PowerLog, DarkSword, Coruna or Pegasus-type spyware, wants to compare snapshots before and after a restart or iOS update, or wants an earlier iPhone finding re-checked. Also use it when someone says a WhatsApp or other account sent messages they did not write from an iPhone, or asks about JavaScriptCore in SpringBoard, securityd or mediaplaybackd, even if they never say "forensics".
+name: implantrace
+description: Check an iPhone or iPad sysdiagnose for in-memory spyware or malware by running every forensic method side by side (live JavaScript threads, CPU and disk-write samples, PowerLog uploads, browser crashes, fixed-interval connections, shutdown history, crash reports, packet captures), then combine them with the Implantrace detector and write a cited report. Use this whenever someone asks whether an iPhone is hacked, infected or clean, mentions a sysdiagnose, microstackshots, PowerLog, DarkSword, Coruna or Pegasus-type spyware, wants to compare snapshots before and after a restart or iOS update, or wants an earlier iPhone finding re-checked. Also use it when someone says a WhatsApp or other account sent messages they did not write from an iPhone, or asks about JavaScriptCore in SpringBoard, securityd or mediaplaybackd, even if they never say "forensics".
 ---
 
-# GhostPulse: check an iPhone for in-memory spyware
+# Implantrace: check an iPhone for in-memory spyware
 
-Some iPhone spyware leaves no app, no program file and no known server name. Its code still has to run, and iOS records what runs. GhostPulse analyses
-these records and correlates them with network activity. The tool and the full playbook are in https://github.com/Fivina/ghostpulse.
+Some iPhone spyware leaves no app, no program file and no known server name. Its code still has to run, and iOS records what runs. Implantrace analyses
+these records and correlates them with network activity. The tool and the full playbook are in https://github.com/Fivina/implantrace.
 
 | Input | Adds |
 |---|---|
@@ -31,9 +31,9 @@ Going offline has a price: a packet capture can then no longer name the server.
 
 ## Get the tool
 
-Look for an existing copy of the repo first (a folder with `check.py` and `src/ghostpulse`). If there is none, ask the owner, then:
+Look for an existing copy of the repo first (a folder with `check.py` and `src/implantrace`). If there is none, ask the owner, then:
 
-`git clone https://github.com/Fivina/ghostpulse <new folder>`
+`git clone https://github.com/Fivina/implantrace <new folder>`
 
 It needs Python 3.12 or newer, installs nothing and uses no network when it runs. If the clone fails, say so and stop there. Do not improvise
 the check and do not use a similarly named repo.

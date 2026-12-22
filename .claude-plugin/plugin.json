@@ -1,6 +1,6 @@
 {
   "name": "ghostpulse",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checks an iPhone sysdiagnose for in-memory spyware such as DarkSword-type implants, using the GhostPulse tool and playbook.",
   "homepage": "https://github.com/Fivina/ghostpulse",
   "repository": "https://github.com/Fivina/ghostpulse-skill",

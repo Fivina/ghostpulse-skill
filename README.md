@@ -6,7 +6,7 @@ agents that support the `SKILL.md` format.
 This repository contains agent instructions only. The detection tool, documentation, case study and tests are in
 **[ghostpulse](https://github.com/Fivina/ghostpulse)**.
 
-> **Status: early release (0.1.0).** The false-positive rate has not been measured. Results require human review.
+> **Status: early release (0.1.1).** The false-positive rate has not been measured. Results require human review.
 
 ## Contents
 

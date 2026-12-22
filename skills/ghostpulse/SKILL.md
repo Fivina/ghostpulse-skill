@@ -42,11 +42,12 @@ the check and do not use a similarly named repo.
 
 `<repo>` is the full path of that folder. On Windows use `py -3` instead of `python3`.
 
-1. Read the playbook in full and follow it: `python3 -I <repo>/check.py playbook`
+1. Read `references/playbook.md` in full and follow it. Its paths `check.py` and `tools/` are inside `<repo>`. If `python3 -I <repo>/check.py playbook`
+   prints a different text, the tool is newer: follow that one.
 2. Hash the original files, then run
    `python3 -I <repo>/check.py check <sysdiagnose> [more ...] --out <new report folder outside the evidence>`
 3. Read `snapshots[].verdict` in `results.json`. The exit code says only whether the program ran.
-4. Open the cited lines in the original files. Before explaining a SUPPORTING signal, read `python3 -I <repo>/check.py methods`.
+4. Open the cited lines in the original files. Before explaining a SUPPORTING signal, read `references/methods.md`.
 5. Report as the playbook says: result first, in plain words, with the gaps.
 
 ## Rules

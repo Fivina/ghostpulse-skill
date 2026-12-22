@@ -90,7 +90,7 @@ The approach was effective in this case for the following reasons:
 | Unified log export (requires a Mac) | Beaconing and connection attempts while offline |
 | Packet capture with process names | Server names, DNS addresses and contact intervals per process |
 
-With the skill, an agent also applies the playbook: preserving evidence, verifying cited lines, documenting gaps and writing a report for the owner. The
+With the skill, an agent also applies the [playbook](skills/ghostpulse/references/playbook.md): preserving evidence, verifying cited lines, documenting gaps and writing a report for the owner. The
 [complete capability list](https://github.com/Fivina/ghostpulse#capabilities) distinguishes automatic from manual steps. The skill does not remove spyware,
 monitor a device in real time, decrypt traffic or certify a device as clean.
 

@@ -1,4 +1,4 @@
-# GhostPulse Skill: iPhone spyware detection for AI agents
+# GhostPulse Skill: check an iPhone for DarkSword-type spyware with an AI agent
 
 An agent skill that examines an iPhone sysdiagnose for script-based in-memory spyware, such as DarkSword-type implants. It correlates what the processor
 executed with what the device sent over the network, and cites the evidence for each finding. It works with Claude Code and other agents that support the `SKILL.md` format.
@@ -11,6 +11,7 @@ The analysis requires no jailbreak and no software on the device.
 ## Contents
 
 - [Case summary](#case-summary)
+- [Observed signs of compromise](#observed-signs-of-compromise)
 - [Network evidence](#network-evidence)
 - [Detection method](#detection-method)
 - [Capabilities](#capabilities)
@@ -48,6 +49,21 @@ Correlation with other device records established the following sequence:
 5. A restart removed the implant. Previously stolen sessions remained valid, and two further accounts were misused hours later.
 
 The full timeline, with sources and confidence levels, is documented in the [anonymised case study](skills/ghostpulse/references/case.md).
+
+## Observed signs of compromise
+
+The following signs were observed in this case. Apart from JavaScript in system processes, each also has ordinary causes and does not prove an infection.
+
+| Sign | Visible to the owner | Observed in this case |
+|---|---|---|
+| Safari froze and the iPhone needed a forced restart | Yes | Shortly before the compromise; a connection is possible but not proven |
+| WhatsApp messages the owner did not write, asking contacts for money | Yes | The following day, sent from another device |
+| Notifications of new logins or unknown sessions in other accounts | Yes | After the implant had been removed |
+| Safari's graphics process crashed | No, only in diagnostic data | Within seconds of the first injected code |
+| JavaScript in `SpringBoard`, `mediaplaybackd` and `securityd` | No, only in diagnostic data | In `securityd` for a few seconds during the compromise; in the other two for hours, and still present in a capture shortly before the restart |
+| Regular contact between a system process and an unknown server | No, only in diagnostic data | Every 60 seconds |
+
+The implant itself produced no visible warning, unknown app or configuration profile.
 
 ## Network evidence
 
@@ -143,6 +159,19 @@ Example request: *"Check this sysdiagnose for spyware."*
 
 Create a sysdiagnose and analyse it with this skill or with [GhostPulse](https://github.com/Fivina/ghostpulse) directly. For broader coverage, also run MVT [2],
 which checks for published indicators.
+
+### My WhatsApp account sent messages I did not write. Is my iPhone infected?
+
+Not necessarily. Unknown linked devices, a shared verification code or a SIM swap are common causes. Check Settings > Linked Devices in WhatsApp first. An
+infected device becomes more plausible if iOS is outdated and no other cause is found. In this case the linked devices showed nothing unusual.
+
+### Can an iPhone be hacked by visiting a website?
+
+Yes, if it runs a vulnerable iOS version. In this case the entry point was a web page in Safari on an outdated iOS 18.4 beta. No app was installed.
+
+### Can iPhone spyware hide without leaving an app or file?
+
+Yes. DarkSword is reported to run inside genuine Apple processes without a traditional binary implant [1]. This is why the skill examines CPU samples.
 
 ### What should I do first if I suspect an active infection?
 

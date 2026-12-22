@@ -5,5 +5,16 @@
   "homepage": "https://github.com/Fivina/ghostpulse",
   "repository": "https://github.com/Fivina/ghostpulse-skill",
   "license": "Apache-2.0",
-  "keywords": ["ios", "iphone", "spyware", "forensics", "sysdiagnose", "darksword", "dfir"]
+  "keywords": [
+    "ios",
+    "iphone",
+    "spyware",
+    "spyware-detection",
+    "darksword",
+    "sysdiagnose",
+    "microstackshots",
+    "mobile-forensics",
+    "incident-response",
+    "dfir"
+  ]
 }

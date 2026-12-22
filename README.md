@@ -23,7 +23,7 @@ The analysis requires no jailbreak and no software on the device.
 ## Case summary
 
 GhostPulse originates from the investigation of a compromised iPhone in late 2026. The device ran an outdated iOS 18.4 beta. The compromise came to light
-when the owner's WhatsApp account sent payment requests that the owner had not written. No payment was made.
+when the owner's WhatsApp account sent payment requests that the owner had not written. 
 
 Established checks produced no evidence of compromise:
 
